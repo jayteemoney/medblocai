@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useHealthRecords } from '../hooks/useHealthRecords';
 import { uploadToIPFS, uploadJSONToIPFS } from '../lib/ipfs';
 import type { RecordType } from '../types';
+import { Upload, FileText, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 
-const RECORD_TYPES: { value: RecordType; label: string }[] = [
-  { value: 'consultation', label: 'Consultation' },
-  { value: 'lab_result', label: 'Lab Result' },
-  { value: 'prescription', label: 'Prescription' },
-  { value: 'imaging', label: 'Imaging/X-Ray' },
-  { value: 'other', label: 'Other' },
+const RECORD_TYPES: { value: RecordType; label: string; icon: string }[] = [
+  { value: 'consultation', label: 'Consultation', icon: '👨‍⚕️' },
+  { value: 'lab_result', label: 'Lab Result', icon: '🧪' },
+  { value: 'prescription', label: 'Prescription', icon: '💊' },
+  { value: 'imaging', label: 'Imaging/X-Ray', icon: '🩻' },
+  { value: 'other', label: 'Other', icon: '📋' },
 ];
 
 export function AddRecordForm() {
@@ -58,46 +59,83 @@ export function AddRecordForm() {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6">
-      <h2 className="text-2xl font-bold text-gray-900 mb-6">Add Health Record</h2>
+    <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
+      <div className="flex items-center gap-3 mb-8">
+        <div className="w-12 h-12 rounded-xl bg-linear-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+          <FileText className="w-6 h-6 text-white" />
+        </div>
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Add Health Record</h2>
+          <p className="text-sm text-gray-500">Upload your medical documents securely</p>
+        </div>
+      </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-semibold text-gray-700 mb-3">
             Record Type
           </label>
-          <select
-            value={recordType}
-            onChange={(e) => setRecordType(e.target.value as RecordType)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {RECORD_TYPES.map((type) => (
-              <option key={type.value} value={type.value}>
-                {type.label}
-              </option>
+              <button
+                key={type.value}
+                type="button"
+                onClick={() => setRecordType(type.value)}
+                className={`
+                  flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all duration-200
+                  ${recordType === type.value
+                    ? 'border-blue-500 bg-blue-50 shadow-md'
+                    : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
+                  }
+                `}
+              >
+                <span className="text-3xl">{type.icon}</span>
+                <span className={`text-sm font-medium ${
+                  recordType === type.value ? 'text-blue-700' : 'text-gray-700'
+                }`}>
+                  {type.label}
+                </span>
+              </button>
             ))}
-          </select>
+          </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-semibold text-gray-700 mb-3">
             Upload File (Optional)
           </label>
-          <input
-            type="file"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
-            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-          {file && (
-            <p className="mt-2 text-sm text-gray-600">
-              Selected: {file.name} ({(file.size / 1024).toFixed(2)} KB)
-            </p>
-          )}
+          <div className={`
+            relative border-2 border-dashed rounded-xl p-6 transition-all duration-200
+            ${file ? 'border-green-400 bg-green-50' : 'border-gray-300 hover:border-blue-400 bg-gray-50'}
+          `}>
+            <input
+              type="file"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div className="flex flex-col items-center gap-2 text-center">
+              {file ? (
+                <>
+                  <CheckCircle className="w-12 h-12 text-green-600" />
+                  <p className="font-semibold text-green-700">{file.name}</p>
+                  <p className="text-sm text-green-600">
+                    {(file.size / 1024).toFixed(2)} KB
+                  </p>
+                </>
+              ) : (
+                <>
+                  <Upload className="w-12 h-12 text-gray-400" />
+                  <p className="font-medium text-gray-700">Click or drag file to upload</p>
+                  <p className="text-xs text-gray-500">PDF, JPG, PNG, DOC (Max 10MB)</p>
+                </>
+              )}
+            </div>
+          </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-semibold text-gray-700 mb-3">
             Notes
           </label>
           <textarea
@@ -105,27 +143,44 @@ export function AddRecordForm() {
             onChange={(e) => setNotes(e.target.value)}
             rows={4}
             placeholder="Add any additional notes about this record..."
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
           />
         </div>
 
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-            {error}
+          <div className="flex items-center gap-3 bg-red-50 border-2 border-red-200 text-red-700 px-4 py-3 rounded-xl">
+            <AlertCircle className="w-5 h-5 shrink-0" />
+            <span className="font-medium">{error}</span>
           </div>
         )}
         {success && (
-          <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">
-            {success}
+          <div className="flex items-center gap-3 bg-green-50 border-2 border-green-200 text-green-700 px-4 py-3 rounded-xl">
+            <CheckCircle className="w-5 h-5 shrink-0" />
+            <span className="font-medium">{success}</span>
           </div>
         )}
 
         <button
           type="submit"
           disabled={isAdding || uploading}
-          className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
+          className="w-full bg-linear-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 disabled:from-gray-400 disabled:to-gray-400 text-white font-bold py-4 px-6 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl disabled:shadow-none flex items-center justify-center gap-3"
         >
-          {uploading ? 'Uploading to IPFS...' : isAdding ? 'Adding to Blockchain...' : 'Add Record'}
+          {uploading ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span>Uploading to IPFS...</span>
+            </>
+          ) : isAdding ? (
+            <>
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span>Adding to Blockchain...</span>
+            </>
+          ) : (
+            <>
+              <Upload className="w-5 h-5" />
+              <span>Add Record</span>
+            </>
+          )}
         </button>
       </form>
     </div>
